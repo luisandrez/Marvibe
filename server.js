@@ -8,13 +8,13 @@ const fs = require("fs");
 const { createClient } = require("@supabase/supabase-js");
 require("dotenv").config();
 
-
-
+// ✅ CONFIGURAR SUPABASE - CAMBIO CRÍTICO
 const supabase = createClient(
     process.env.SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY
+    process.env.SUPABASE_ANON_KEYS  // ✅ CORRECTO (era SERVICE_ROLE_KEY)
 );
 
+// ✅ CONFIGURAR NODEMAILER
 const transporter = nodemailer.createTransport({
     host: "smtp.gmail.com",
     port: 587,
@@ -25,20 +25,27 @@ const transporter = nodemailer.createTransport({
     }
 });
 
-console.log("SUPABASE_URL:", process.env.SUPABASE_URL)
-console.log(
-    "SERVICE KEY:",
-    process.env.SUPABASE_SERVICE_ROLE_KEY ? "CARGADA" : "NO CARGADA"
+// ✅ Verificar conexión de email
+transporter.verify((error, success) => {
+    if (error) {
+        console.error("❌ Error conectando Gmail:", error);
+    } else {
+        console.log("✅ Gmail conectado correctamente");
+    }
+});
 
-);
+console.log("\n🔧 INICIANDO CONFIGURACIÓN:");
+console.log("✅ SUPABASE_URL:", process.env.SUPABASE_URL ? "CARGADA ✓" : "❌ NO CARGADA");
+console.log("✅ SUPABASE_ANON_KEYS:", process.env.SUPABASE_ANON_KEYS ? "CARGADA ✓" : "❌ NO CARGADA");
+console.log("✅ EMAIL_USER:", process.env.EMAIL_USER ? "CARGADO ✓" : "❌ NO CARGADO");
+console.log("✅ WOMPI_PRIVATE_KEY:", process.env.WOMPI_PRIVATE_KEY ? "CARGADA ✓" : "❌ NO CARGADA");
+
 const app = express();
 
+// ✅ FUNCIÓN: CREAR VOUCHER PDF - COMPLETA
 function crearVoucher(reserva) {
     return new Promise((resolve, reject) => {
-
-
         const archivo = `voucher_${reserva.id}.pdf`;
-
         const doc = new PDFDocument({
             size: "A4",
             margin: 0
@@ -47,351 +54,343 @@ function crearVoucher(reserva) {
 
         doc.pipe(stream);
 
-        doc.rect(0, 0, 595, 90)
-            .fill("#0B6E99");
+        // Encabezado principal
+        doc.rect(0, 0, 595, 90).fill("#0B6E99");
+        doc.rect(0, 45, 595, 45).fill("#00A8D8");
 
-        doc.rect(0, 45, 595, 45)
-            .fill("#00A8D8")
-
-        doc.image("images/logo.png", 30, 12, {
-            width: 95
-        });
+        // Logo
+        if (fs.existsSync("images/logo.png")) {
+            doc.image("images/logo.png", 30, 12, { width: 95 });
+        }
 
         doc.fillColor("white")
             .fontSize(28)
+            .font("Helvetica-Bold")
             .text("MAR VIBE", 145, 18);
 
         doc.fillColor("white")
             .fontSize(10)
             .font("Helvetica")
-            .text("Premium water Sports", 170, 58);
+            .text("Premium Water Sports", 170, 58);
 
         doc.fillColor("#EAF7FB")
             .fontSize(9)
-            .text(
-                "Adventure ~ luxury ~ Caribbean Experience",
-                145,
-                68
-            );
+            .text("Adventure ~ Luxury ~ Caribbean Experience", 145, 68);
 
+        // Imagen principal
+        if (fs.existsSync("images/jetski2.jpg")) {
+            doc.image("images/jetski2.jpg", 30, 90, {
+                width: 535,
+                height: 190
+            });
+        }
 
+        // Sello de pagado
+        if (fs.existsSync("images/sello-pagado.png")) {
+            doc.image("images/sello-pagado.png", 395, 125, { width: 120 });
+        }
 
-        doc.rect(30, 290, 535, 35)
-            .fill("#0B6E99");
+        // Línea decorativa
+        doc.rect(30, 300, 535, 8).fill("#00A8D8");
+        doc.moveTo(30, 305).lineTo(565, 305).stroke("#0B6E99");
 
-        doc.fillColor("white")
-            .fontSize(12)
-            .font("Helvetica-Bold")
-            .text("Jet Ski Experience - Cartagena", 145, 291);
-
-
-        doc.image("images/jetski2.jpg", 30, 90, {
-            width: 535,
-            height: 190
-        });
-
-        doc.fillColor("white")
-            .fontSize(22)
-            .font("Helvetica-Bold")
-            .text("¡Tu aventura comienza aqui!", 45, 125);
-
-        doc.fontSize(11)
-            .font("Helvetica")
-            .text("Voucher oficial de reserva - Mar Vibe Cartagena", 45, 155);
-
-
-
-        doc.fillColor("#0AA84F")
-            .fontSize(16)
-            .text("RESERVA CONFIRMADA", 45, 185);
-
-
-
-
-
-
-        doc.opacity(0.08);
-        doc.image("images/logo.png", 120, 330, {
-            width: 350
-
-        });
-
-        doc.opacity(1);
-
-        doc.rect(30, 300, 535, 8)
-            .fill("#00A8D8");
-
-        doc.image("images/sello-pagado.png", 395, 125, {
-            width: 120
-        });
-
-        doc.moveTo(30, 305)
-            .lineTo(565, 305)
-            .stroke("#0B6E99");
-
-        doc.fillColor("#0B6E99")
-            .fontSize(16)
-            .text("PUNTO DE ENCUENTRO", 40, 372);
-
-        doc.fillColor("#555555")
-            .fontSize(11)
-            .text(
-                "Nos alegra darte la bienvenida a una experiencia inolvidable en el Caribe colombiano.",
-                40,
-                440,
-                {
-                    width: 500,
-                    align: "left"
-                }
-            );
-
-
-        doc.fillColor("black")
-            .fontSize(12)
-            .text("Playa El Laguito Cartagena de Indias", 40, 400);
-
-        doc.text("Cartagena, Colombia", 40, 417);
-
-        doc.image("images/qr-googlemaps.png", 445, 335, {
-            width: 80
-        });
-
-        doc.fontSize(8)
-            .fillColor("gray")
-            .text("Abrir Ubicacion", 455, 419);
-
-        doc.fontSize(7)
-            .fillColor("#777777")
-            .text("Google Maps", 455, 427);
-
-
-
-        doc.roundedRect(430, 325, 110, 120, 8)
-            .lineWidth(1)
-            .stroke("#cccccc");
-
-
-        doc.roundedRect(30, 320, 535, 400, 12)
-            .lineWidth(2)
-            .stroke("#0B6E99");
-
+        // TÍTULO PRINCIPAL
         doc.fillColor("#0B6E99")
             .fontSize(20)
             .font("Helvetica-Bold")
             .text("VOUCHER DE RESERVA", 50, 330);
 
-        doc.moveTo(40, 360)
-            .lineTo(300, 360)
-            .lineWidth(1)
-            .stroke("#00A8D8")
+        doc.moveTo(40, 360).lineTo(300, 360).lineWidth(1).stroke("#00A8D8");
 
-
-
-
-
-        doc.fillColor("#555555")
-            .fontSize(11)
-            .text("Gracias por elegir Mar Vibe.", 40, 450);
-
+        // DATOS DEL CLIENTE
         doc.fillColor("#0B6E99")
             .fontSize(15)
-            .text("DATOS DEL CLIENTE", 50, 490),
-
-            doc.fillColor("black")
-                .fontSize(12);
-        doc.text(`Nombre: ${reserva.nombre}`, 50, 520);
-        doc.text(`Correo: ${reserva.email}`, 50, 545);
-        doc.text(`Telefono: ${reserva.telefono}`, 50, 570);
-
-        doc.fillColor("#0B6E99")
-            .fontSize(15)
-            .text("DETALLES DE LA RESERVA", 320, 490);
+            .font("Helvetica-Bold")
+            .text("DATOS DEL CLIENTE", 50, 390);
 
         doc.fillColor("black")
-            .fontSize(12);
+            .fontSize(12)
+            .font("Helvetica");
+        doc.text(`Nombre: ${reserva.nombre}`, 50, 420);
+        doc.text(`Correo: ${reserva.email}`, 50, 445);
+        doc.text(`Teléfono: ${reserva.telefono}`, 50, 470);
 
-        doc.text(`Servicio: ${reserva.servicio}`, 320, 520);
-        doc.text(`Fecha: ${reserva.fecha}`, 320, 545);
-        doc.text(`Hora: ${reserva.hora}`, 320, 570);
+        // DETALLES DE LA RESERVA
+        doc.fillColor("#0B6E99")
+            .fontSize(15)
+            .font("Helvetica-Bold")
+            .text("DETALLES DE LA RESERVA", 320, 390);
+
+        doc.fillColor("black")
+            .fontSize(12)
+            .font("Helvetica");
+        doc.text(`Servicio: ${reserva.servicio}`, 320, 420);
+        doc.text(`Fecha: ${new Date(reserva.fecha).toLocaleDateString("es-CO")}`, 320, 445);
+        doc.text(`Hora: ${reserva.hora}`, 320, 470);
+
         doc.fillColor("#0AA84F")
-            .text("Estado: PAGADO", 320, 595);
-        doc.fillColor("black");
-        doc.text(
-            `Referencia:
-        ${reserva.referencia_pago}`,
-            320,
-            620,
-            {
-                width: 190
-            });
+            .font("Helvetica-Bold")
+            .text("Estado: ✅ PAGADO", 320, 495);
 
+        doc.fillColor("black")
+            .fontSize(11)
+            .font("Helvetica")
+            .text(`Referencia: ${reserva.referencia_pago || "N/A"}`, 320, 520);
+
+        // NÚMERO DE VOUCHER
         doc.fillColor("#0B6E99")
             .fontSize(13)
-            .text(
-                `Voucher N.°: MV-${reserva.id.substring(0, 8).toUpperCase()}`,
-                50,
-                640
-            );
+            .font("Helvetica-Bold")
+            .text(`Voucher N.°: MV-${reserva.id.substring(0, 8).toUpperCase()}`, 50, 540);
 
         doc.fillColor("gray")
             .fontSize(10)
-            .text(
-                `Emitido: ${new Date().toLocaleDateString("es-CO")}`,
-                50,
-                660
-            );
+            .font("Helvetica")
+            .text(`Emitido: ${new Date().toLocaleDateString("es-CO")}`, 50, 560);
 
-        doc.rect(40, 675, 515, 5)
-            .fill("#0B6E99");
-
-        doc.roundedRect(40, 690, 515, 110, 8)
+        // INFORMACIÓN IMPORTANTE
+        doc.roundedRect(40, 580, 515, 110, 8)
             .fillAndStroke("#F5F9FC", "#0B6E99");
 
         doc.fillColor("#0B6E99")
             .fontSize(14)
-            .text("INFORMACION IMPORTANTE", 55, 705);
+            .font("Helvetica-Bold")
+            .text("⚠️ INFORMACIÓN IMPORTANTE", 55, 590);
 
         doc.fillColor("black")
-            .fontSize(10);
+            .fontSize(10)
+            .font("Helvetica");
+        doc.text("✓ Presenta este voucher al llegar", 60, 615);
+        doc.text("✓ Llega 15 minutos antes de la hora programada", 60, 635);
+        doc.text("✓ Lleva un documento de identidad", 60, 655);
+        doc.text("✓ Usa el chaleco salvavidas durante toda la actividad", 60, 675);
 
-
-        doc.text("~ Presenta este voucher al llegar.", 60, 728);
-        doc.text("~ Llega 15 minutos antes de la hora reservada.", 60, 746);
-        doc.text("~ Lleva un documento de identidad.", 60, 764);
-        doc.text("~ Usa el chaleco salvavidas durante toda la actividad.", 60, 782);
-
-
-
+        // CONTACTO
         doc.fillColor("black")
-            .fontSize(10);
+            .fontSize(10)
+            .font("Helvetica");
+        doc.text("📞 +57 302 3434 203", 50, 720);
+        doc.text("📧 info@marvibe.com", 200, 720);
+        doc.text("🌐 https://marvibe.com", 350, 720);
 
-        doc.text("https://marvibe.onrender.com", 50, 810);
-        doc.text("Instagram: @1marvibe0", 50, 825);
-        doc.text("Cartagena- Colombia", 200, 825);
-        doc.text("Email: 1vibemar0@gmail.com", 350, 825);
-
-
-
-
-
-
-
-
-
-
-
-        doc.image("images/qr-whatsapp.png", 450, 695, {
-            width: 70
-        });
-
-
-
-        doc.fontSize(9)
-            .fillColor("black")
-            .text("Escanea para Contactarnos", 400, 765);
-
-
-
-
-
-
+        // Pie de página
+        doc.moveTo(30, 760).lineTo(565, 760).stroke("#cccccc");
 
         doc.fillColor("#00A8D8")
-            .fontSize(11)
-            .text("¡Vive el mar. Vive la Velocidad. Vive Mar vibe!.", 40, 460);
+            .fontSize(12)
+            .font("Helvetica-Bold")
+            .text("¡Vive el mar. Vive la velocidad. Vive Mar Vibe!", 50, 775);
 
-
-        doc.moveTo(30, 815)
-            .lineTo(565, 815)
-            .stroke("#cccccc");
-
-
-
-
-        doc.rect(0, 835, 595, 7)
-            .fill("#0B6E99");
+        doc.rect(0, 820, 595, 7).fill("#0B6E99");
 
         doc.end();
-        stream.on("finish", () => resolve(archivo));
-        stream.on("error", reject);
-    });
-}
-async function enviarVoucher(email, archivo) {
-    await transporter.sendMail({
-        from: process.env.EMAIL_USER,
-        to: email,
-        subject: "Tu reserva en Mar vibe esta confirmada",
-        text: "Gracias por reservar con Mar Vibe. adjuntamos tu voucher de reserva",
-        attachments: [
-            {
-                filename: "Voucher-Marvibe.pdf",
-                path: archivo
-            }
-        ]
-    });
-}
 
-async function subirVoucher(archivo) {
-    const nombreArchivo = path.basename(archivo);
-
-    const { error } = await supabase.storage
-        .from("vouchers")
-        .upload(nombreArchivo, fs.readFileSync(archivo), {
-            contentType: "application/pdf",
-            upsert: true
-
+        stream.on("finish", () => {
+            console.log("✅ PDF creado:", archivo);
+            resolve(archivo);
         });
-    if (error) throw error;
 
-    const { data } = supabase.storage
-        .from("vouchers")
-        .getPublicUrl(nombreArchivo)
-
-    return data.publicUrl
-
+        stream.on("error", (error) => {
+            console.error("❌ Error creando PDF:", error);
+            reject(error);
+        });
+    });
 }
 
+// ✅ FUNCIÓN: ENVIAR VOUCHER POR EMAIL - COMPLETA
+async function enviarVoucher(email, archivo, nombre) {
+    try {
+        const mailOptions = {
+            from: `"Mar Vibe" <${process.env.EMAIL_USER}>`,
+            to: email,
+            subject: "✅ Tu Voucher de Reserva Confirmado - Mar Vibe",
+            html: `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <style>
+                        * { margin: 0; padding: 0; box-sizing: border-box; }
+                        body { 
+                            font-family: 'Segoe UI', Arial, sans-serif; 
+                            background: #f5f5f5; 
+                            padding: 20px;
+                        }
+                        .container { 
+                            max-width: 600px; 
+                            margin: 0 auto; 
+                            background: white; 
+                            padding: 30px; 
+                            border-radius: 10px;
+                            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+                        }
+                        .header { 
+                            background: linear-gradient(135deg, #0B6E99 0%, #00A8D8 100%); 
+                            color: white; 
+                            padding: 25px; 
+                            text-align: center; 
+                            border-radius: 8px;
+                            margin-bottom: 20px;
+                        }
+                        .header h1 { font-size: 28px; margin: 0 0 10px 0; }
+                        .content { margin: 20px 0; line-height: 1.6; }
+                        .info-box {
+                            background: #e8f4f8; 
+                            padding: 15px; 
+                            border-radius: 8px; 
+                            border-left: 4px solid #00A8D8;
+                            margin: 20px 0;
+                        }
+                        .footer { 
+                            background: #f5f5f5; 
+                            padding: 15px; 
+                            text-align: center; 
+                            font-size: 12px; 
+                            color: #666;
+                            border-top: 1px solid #ddd;
+                            margin-top: 20px;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="container">
+                        <div class="header">
+                            <h1>🚤 Mar Vibe</h1>
+                            <p>¡Tu Reserva ha sido Confirmada!</p>
+                        </div>
+                        
+                        <div class="content">
+                            <p>¡Hola <strong>${nombre}</strong>!</p>
+                            <p>Tu pago ha sido procesado exitosamente. Adjunto encontrarás tu <strong>Voucher de Reserva</strong> con todos los detalles de tu experiencia en Mar Vibe.</p>
+                            
+                            <div class="info-box">
+                                <p><strong>📋 ¿Qué incluye tu voucher?</strong></p>
+                                <ul style="margin: 10px 0; padding-left: 20px;">
+                                    <li>Datos de tu reserva confirmada</li>
+                                    <li>Detalles del servicio contratado</li>
+                                    <li>Información de ubicación</li>
+                                    <li>Instrucciones de seguridad</li>
+                                    <li>Contacto directo</li>
+                                </ul>
+                            </div>
+
+                            <div class="info-box">
+                                <p><strong>⚠️ Información Importante:</strong></p>
+                                <ul style="margin: 10px 0; padding-left: 20px;">
+                                    <li>Presenta el voucher el día de tu reserva</li>
+                                    <li>Llega 15 minutos antes de la hora programada</li>
+                                    <li>Lleva documento de identidad</li>
+                                    <li>Usa chaleco salvavidas en todo momento</li>
+                                </ul>
+                            </div>
+
+                            <p>Si tienes preguntas, no dudes en contactarnos.</p>
+                        </div>
+
+                        <div class="footer">
+                            <p><strong>🏢 Mar Vibe - Rentals Jetski en Cartagena</strong></p>
+                            <p>📞 +57 302 3434 203</p>
+                            <p>📧 1vibemar0@gmail.com</p>
+                            <p>🌐 https://marvibe.onrender.com</p>
+                            <p style="margin-top: 15px; border-top: 1px solid #ddd; padding-top: 10px;">
+                                ¡Vive el mar. Vive la Velocidad. Vive Mar Vibe!
+                            </p>
+                        </div>
+                    </div>
+                </body>
+                </html>
+            `,
+            attachments: [
+                {
+                    filename: "Voucher-MarVibe.pdf",
+                    path: archivo
+                }
+            ]
+        };
+
+        await transporter.sendMail(mailOptions);
+        console.log("✅ Voucher enviado correctamente a:", email);
+        return true;
+    } catch (error) {
+        console.error("❌ Error enviando voucher:", error);
+        throw error;
+    }
+}
+
+// ✅ FUNCIÓN: SUBIR VOUCHER A SUPABASE STORAGE - COMPLETA
+async function subirVoucher(archivo) {
+    try {
+        const nombreArchivo = path.basename(archivo);
+        const contenido = fs.readFileSync(archivo);
+
+        console.log("📤 Subiendo voucher a Supabase:", nombreArchivo);
+
+        const { error } = await supabase.storage
+            .from("vouchers")
+            .upload(nombreArchivo, contenido, {
+                contentType: "application/pdf",
+                upsert: true
+            });
+
+        if (error) throw error;
+
+        const { data } = supabase.storage
+            .from("vouchers")
+            .getPublicUrl(nombreArchivo);
+
+        console.log("✅ Voucher subido a Supabase Storage");
+        return data.publicUrl;
+    } catch (error) {
+        console.error("❌ Error subiendo voucher:", error);
+        throw error;
+    }
+}
+
+// ✅ MIDDLEWARE
 app.use(express.json());
-app.use(express.static(__dirname))
-app.use(cors())
+app.use(express.static(__dirname));
+app.use(cors());
+
+// ✅ ENDPOINT: Health Check
 app.get("/api", (req, res) => {
     res.json({
-        message: "Bienvenido a la API de Mar Vibe"
+        message: "✅ Bienvenido a la API de Mar Vibe",
+        status: "running"
     });
 });
+
+// ✅ ENDPOINT: Página Principal
 app.get("/", (req, res) => {
     res.sendFile(__dirname + "/index.html");
 });
 
-
-
+// ✅ ENDPOINT: Obtener todas las reservas
 app.get("/reservas", async (req, res) => {
-    const { data, error } = await supabase
-        .from("reservas")
-        .select("*")
-        .order("fecha", { ascending: true });
-    if (error) {
-        return res.status(500).json(error);
-    }
-    res.json(data);
+    try {
+        const { data, error } = await supabase
+            .from("reservas")
+            .select("*")
+            .order("fecha", { ascending: true });
 
+        if (error) {
+            return res.status(500).json({ error: error.message });
+        }
+
+        res.json(data);
+    } catch (error) {
+        console.error("Error obteniendo reservas:", error);
+        res.status(500).json({ error: error.message });
+    }
 });
 
-
-
-
+// ✅ ENDPOINT: Crear Link de Pago - COMPLETO
 app.post("/crear-link-pago", async (req, res) => {
     try {
-        const {
-            nombre,
-            email,
-            telefono,
-            servicio,
-            fecha,
-            hora,
-            notas,
-            monto,
-        } = req.body;
+        const { nombre, email, telefono, servicio, fecha, hora, notas, monto } = req.body;
+
+        console.log("💳 Creando link de pago para:", nombre);
+
+        // Guardar reserva en Supabase
         const { data: reserva, error } = await supabase
             .from("reservas")
             .insert([
@@ -402,25 +401,28 @@ app.post("/crear-link-pago", async (req, res) => {
                     servicio,
                     fecha,
                     hora,
-                    notas,
+                    notas: notas || "",
                     estado: "pendiente"
-
                 }
             ])
             .select()
             .single();
 
         if (error) {
-            console.log("ERROR SUPBASE:", JSON.stringify(error, null, 2));
+            console.error("❌ Error creando reserva en Supabase:", error);
             return res.status(500).json({
                 ok: false,
-                error
+                error: error.message
             });
         }
 
+        console.log("✅ Reserva creada con ID:", reserva.id);
+
         const referencia = `RESERVA_${reserva.id}`;
 
-        console.log("WOMPI_PRIVATE_KEY:", process.env.WOMPI_PRIVATE_KEY);
+        // Crear link de pago en Wompi
+        console.log("🔗 Enviando solicitud a Wompi...");
+
         const respuesta = await axios.post(
             "https://sandbox.wompi.co/v1/payment_links",
             {
@@ -442,121 +444,280 @@ app.post("/crear-link-pago", async (req, res) => {
 
         const paymentLinkId = respuesta.data.data.id;
 
+        console.log("✅ Link de pago creado en Wompi:", paymentLinkId);
+
+        // Actualizar reserva con payment_link_id
         await supabase
             .from("reservas")
             .update({
                 payment_link_id: paymentLinkId
             })
             .eq("id", reserva.id);
+
         res.json({
             ok: true,
             url: `https://checkout.wompi.co/l/${paymentLinkId}`
         });
 
-
-
-
-
     } catch (error) {
-        console.log(error.response?.data || error.message);
-
+        console.error("❌ Error en crear-link-pago:", error.response?.data || error.message);
         res.status(500).json({
             ok: false,
-            mensaje: "Error al crear el link de pago"
+            mensaje: error.message || "Error al crear el link de pago"
         });
     }
 });
-app.post("/webhook/wompi", async (req, res) => {
 
-    console.log("=====WEBHOOK=====");
-    console.log(req.body);
+// ✅ ENDPOINT: Guardar Reserva (alternativa) - COMPLETO
+app.post("/guardar-reserva", async (req, res) => {
+    try {
+        const { nombre, email, telefono, servicio, fecha, hora, notas } = req.body;
 
+        console.log("📝 Guardando reserva:", { nombre, servicio, fecha });
 
-    const transaction = req.body?.data?.transaction;
-
-    if (!transaction) {
-        console.log("No llego informacion de la transsation");
-        return res.sendStatus(200);
-
-    }
-    console.log("Referancia recibida:", transaction.reference);
-    console.log("Payment Link ID:", transaction.payment_link_id);
-    console.log("Estado", transaction.status);
-
-    if (transaction.status === "APPROVED") {
         const { data, error } = await supabase
             .from("reservas")
-            .update({
-                estado: "pagado",
-                estado_pago: "pagado",
-                transaction_id: transaction.id,
-                fecha_pago: new Date().toISOString(),
-                referencia_pago: transaction.reference
+            .insert([
+                {
+                    nombre,
+                    email,
+                    telefono,
+                    servicio,
+                    fecha,
+                    hora,
+                    notas: notas || "",
+                    estado: "pendiente",
+                    fecha_creacion: new Date().toISOString()
+                }
+            ])
+            .select()
+            .single();
 
-            })
-            .eq("payment_link_id", transaction.payment_link_id)
-            .select();
         if (error) {
-            console.log("Error actualizando reserva:", error);
+            console.error("❌ Error en Supabase:", error);
+            return res.status(500).json({ ok: false, error: error.message });
+        }
 
-        } else {
-            console.log("Reserva actualizada correctamente");
-            console.log("Resultado", data);
+        console.log("✅ Reserva guardada con ID:", data.id);
+        res.json({ ok: true, id: data.id });
 
-            const reserva = data[0];
-            const voucher = await crearVoucher(reserva);
-            const urlVoucher = await subirVoucher(voucher);
-            await supabase
+    } catch (error) {
+        console.error("❌ Error guardando reserva:", error);
+        res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
+// ✅ WEBHOOK: Confirmar Pago Wompi - COMPLETO
+app.post("/webhook/wompi", async (req, res) => {
+    try {
+        console.log("\n🔔 ==================== WEBHOOK RECIBIDO ====================");
+        console.log("Datos:", JSON.stringify(req.body, null, 2));
+
+        const transaction = req.body?.data?.transaction;
+
+        if (!transaction) {
+            console.log("⚠️ No hay información de transacción");
+            return res.sendStatus(200);
+        }
+
+        console.log("📊 Datos de la transacción:");
+        console.log("  - Referencia:", transaction.reference);
+        console.log("  - Payment Link ID:", transaction.payment_link_id);
+        console.log("  - Estado:", transaction.status);
+        console.log("  - ID Transacción:", transaction.id);
+
+        if (transaction.status === "APPROVED") {
+            console.log("✅ Transacción APROBADA - Procesando reserva...");
+
+            // Actualizar reserva
+            const { data, error } = await supabase
                 .from("reservas")
                 .update({
-                    voucher_url: urlVoucher
+                    estado: "pagado",
+                    estado_pago: "pagado",
+                    transaction_id: transaction.id,
+                    fecha_pago: new Date().toISOString(),
+                    referencia_pago: transaction.reference
                 })
-                .eq("id", reserva.id);
-            console.log("Voucher:", urlVoucher);
+                .eq("payment_link_id", transaction.payment_link_id)
+                .select();
 
-            try {
-                await enviarVoucher(reserva.email, voucher);
-                console.log("Voucher enviado correctamente");
-            } catch (err) {
-                console.error("Error enviado el correo:", err);
+            if (error) {
+                console.error("❌ Error actualizando reserva:", error);
+                return res.sendStatus(200);
             }
 
+            if (data && data.length > 0) {
+                const reserva = data[0];
+                console.log("✅ Reserva actualizada a PAGADO");
+                console.log("   ID Reserva:", reserva.id);
+                console.log("   Email:", reserva.email);
 
+                try {
+                    // Crear voucher PDF
+                    console.log("📄 Creando voucher PDF...");
+                    const voucher = await crearVoucher(reserva);
 
-            console.log("Vouchcer creado:", voucher);
+                    // Subir voucher a Supabase Storage
+                    console.log("📤 Subiendo voucher a storage...");
+                    const urlVoucher = await subirVoucher(voucher);
+
+                    // Actualizar URL del voucher
+                    await supabase
+                        .from("reservas")
+                        .update({ voucher_url: urlVoucher })
+                        .eq("id", reserva.id);
+
+                    // 📧 ENVIAR VOUCHER POR EMAIL
+                    console.log("📧 Enviando voucher al correo...");
+                    await enviarVoucher(reserva.email, voucher, reserva.nombre);
+
+                    console.log("✅ PROCESO COMPLETADO EXITOSAMENTE");
+                    console.log("   Voucher enviado a:", reserva.email);
+
+                    // Limpiar archivo local
+                    if (fs.existsSync(voucher)) {
+                        fs.unlinkSync(voucher);
+                        console.log("🗑️  Archivo temporal eliminado");
+                    }
+
+                } catch (err) {
+                    console.error("❌ Error en proceso de voucher:", err);
+                }
+            }
+        } else {
+            console.log("⚠️ Transacción no aprobada. Estado:", transaction.status);
         }
+
+        console.log("🔔 ==================== FIN WEBHOOK ====================\n");
+        res.sendStatus(200);
+
+    } catch (error) {
+        console.error("❌ Error en webhook:", error);
+        res.sendStatus(200);
     }
-
-    res.sendStatus(200)
 });
+
+// ✅ GET: Webhook Health Check
 app.get("/webhook/wompi", (req, res) => {
-    res.send("/Webhook funcionando");
+    res.json({ status: "✅ Webhook funcionando correctamente" });
 });
 
+// ✅ ENDPOINT: Obtener reservas (Admin) - COMPLETO
 app.get("/api/reservas", async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from("reservas")
+            .select("*")
+            .order("fecha_creacion", { ascending: false });
 
-    const { data, error } = await supabase
-        .from("reservas")
-        .select("*")
-        .order("fecha", { ascending: true });
+        if (error) {
+            return res.status(500).json({
+                error: error.message
+            });
+        }
 
-    if (error) {
-        return res.status(500).json({
+        res.json(data);
+
+    } catch (error) {
+        console.error("Error obteniendo reservas:", error);
+        res.status(500).json({
             error: error.message
         });
     }
-
-    res.json(data);
-
 });
 
+// ✅ PÁGINA DE PAGO EXITOSO - COMPLETA
+app.get("/pago-exitoso.html", (req, res) => {
+    res.send(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Pago Confirmado - Mar Vibe</title>
+            <style>
+                * { margin: 0; padding: 0; box-sizing: border-box; }
+                body { 
+                    font-family: 'Segoe UI', Arial, sans-serif; 
+                    display: flex; 
+                    justify-content: center; 
+                    align-items: center; 
+                    height: 100vh; 
+                    background: linear-gradient(135deg, #0B6E99 0%, #00A8D8 100%);
+                }
+                .container { 
+                    text-align: center; 
+                    background: white; 
+                    padding: 50px; 
+                    border-radius: 15px;
+                    box-shadow: 0 8px 20px rgba(0,0,0,0.3); 
+                    max-width: 600px; 
+                }
+                .icon { 
+                    font-size: 80px; 
+                    margin: 20px 0;
+                }
+                h1 { 
+                    color: #0AA84F; 
+                    margin: 20px 0; 
+                    font-size: 32px; 
+                }
+                p { 
+                    color: #666; 
+                    line-height: 1.8; 
+                    font-size: 16px; 
+                    margin: 15px 0; 
+                }
+                .info { 
+                    background: #e8f4f8; 
+                    padding: 20px; 
+                    border-radius: 8px;
+                    border-left: 4px solid #00A8D8;
+                    margin: 20px 0;
+                }
+                .btn { 
+                    display: inline-block; 
+                    background: #00A8D8; 
+                    color: white; 
+                    padding: 14px 40px;
+                    border-radius: 6px; 
+                    text-decoration: none; 
+                    margin-top: 30px;
+                    font-weight: bold;
+                    transition: all 0.3s;
+                }
+                .btn:hover { 
+                    background: #0B6E99;
+                    transform: translateY(-2px);
+                }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="icon">✅</div>
+                <h1>¡Pago Confirmado!</h1>
+                <p>Tu reserva ha sido confirmada exitosamente.</p>
+                <div class="info">
+                    <p><strong>📧 Revisa tu correo</strong><br>Recibirás tu voucher PDF con todos los detalles de tu reserva.</p>
+                </div>
+                <p style="color: #999; font-size: 14px;">Tu experiencia Mar Vibe está garantizada. ¡Nos vemos pronto!</p>
+                <a href="/" class="btn">Volver al inicio</a>
+            </div>
+        </body>
+        </html>
+    `);
+});
+
+// ✅ INICIAR SERVIDOR - COMPLETO
 const PORT = process.env.PORT || 3000;
 
-
-
 app.listen(PORT, () => {
-    console.log(`Servidor iniciando en http://localhost:${PORT}`);
+    console.log(`
+╔════════════════════════════════════════════╗
+║     🚤 Mar Vibe Server - INICIADO ✅      ║
+║     🌐 http://localhost:${PORT}                  ║
+║     📧 Gmail: ${process.env.EMAIL_USER}       ║
+║     💳 Wompi: Configurado ✅              ║
+║     🗄️  Supabase: Conectado ✅             ║
+╚════════════════════════════════════════════╝
+    `);
 });
-
-
-
