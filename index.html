@@ -524,7 +524,7 @@
                 estado: "pendiente"
 
             };
-           
+
 
             document.getElementById("formReservaCliente").reset();
             document.getElementById("fechaReserva").value = "";
@@ -564,28 +564,28 @@
 
 
         async function cargarReservasSupabase() {
-           
+
             const respuesta = await fetch("/api/reservas");
 
             if (!respuesta.ok) {
                 alert("Error cargando Reservas");
                 return;
             }
-           
+
             const reservas = await respuesta.json();
-           
+
             const listaAdmin = document.getElementById("listaReservasAdmin");
 
             if (reservas.length === 0) {
                 listaAdmin.innerHTMl = '<p style="color:#999;text-align:center;">No hay reservar.</p>';
                 return;
 
-        }
+            }
 
-        let html = "";
+            let html = "";
 
-        reservas.forEach(reserva => {
-            html += `
+            reservas.forEach(reserva => {
+                html += `
             <div class="reserva-admin-item">
                 <div class="info-reserva">
                     <strong>${reserva.nombre}</strong><br>
@@ -596,21 +596,21 @@
                     📧${reserva.email}<br>
                     
                     Estado:
-                    <strong style="color:${reserva.estado === "pagado" ? "green" : 
-    "orange"}">
+                    <strong style="color:${reserva.estado === "pagado" ? "green" :
+                        "orange"}">
                         ${reserva.estado}
                     </strong>
                 </div>
             </div>
             `;
-            
-        });
 
-        listaAdmin.innerHTML = html;
+            });
 
-    }
+            listaAdmin.innerHTML = html;
 
-        
+        }
+
+
         function eliminarReservaAdmin(index) {
             if (confirm('¿Estás seguro de que deseas eliminar esta reserva?')) {
                 reservas.splice(index, 1);
