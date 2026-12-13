@@ -658,7 +658,7 @@ app.get("/api/reservas", async (req, res) => {
         const { data, error } = await supabase
             .from("reservas")
             .select("*")
-            .order("fecha_creacion", { ascending: false });
+            .order("fecha", { ascending: false });
 
         if (error) {
             return res.status(500).json({
