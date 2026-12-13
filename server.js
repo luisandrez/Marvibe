@@ -319,6 +319,60 @@ async function enviarVoucher(email, archivo, nombre) {
     }
 }
 
+// ✅ FUNCIÓN: NOTIFICAR AL EQUIPO POR WHATSAPP CLOUD API (META)
+async function notificarEquipoWhatsapp(reserva, urlVoucher) {
+    try {
+        if (!process.env.WHATSAPP_TOKEN || !process.env.WHATSAPP_PHONE_ID || !process.env.WHATSAPP_EQUIPO) {
+            console.log("⚠️ Variables de WhatsApp Cloud API no configuradas");
+            return;
+        }
+
+        const numeros = process.env.WHATSAPP_EQUIPO.split(",");
+        const url = `https://graph.facebook.com/v21.0/${process.env.WHATSAPP_PHONE_ID}/messages`;
+
+        for (const numero of numeros) {
+            const telefonoLimpio = numero.trim();
+            if (!telefonoLimpio) continue;
+
+            await axios.post(
+                url,
+                {
+                    messaging_product: "whatsapp",
+                    to: telefonoLimpio,
+                    type: "template",
+                    template: {
+                        name: "nueva_reserva_marvibe",
+                        language: { code: "es" },
+                        components: [
+                            {
+                                type: "body",
+                                parameters: [
+                                    { type: "text", text: String(reserva.nombre) },
+                                    { type: "text", text: String(reserva.telefono) },
+                                    { type: "text", text: String(reserva.servicio) },
+                                    { type: "text", text: String(reserva.fecha) },
+                                    { type: "text", text: String(reserva.hora) },
+                                    { type: "text", text: String(urlVoucher) }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                {
+                    headers: {
+                        "Authorization": `Bearer ${process.env.WHATSAPP_TOKEN}`,
+                        "Content-Type": "application/json"
+                    }
+                }
+            );
+
+            console.log(`✅ WhatsApp oficial enviado a: ${telefonoLimpio}`);
+        }
+    } catch (error) {
+        console.error("❌ Error enviando WhatsApp Cloud API:", error.response?.data || error.message);
+    }
+}
+
 
 
 // ✅ FUNCIÓN: SUBIR VOUCHER A SUPABASE STORAGE - COMPLETA
@@ -578,6 +632,10 @@ app.post("/webhook/wompi", async (req, res) => {
 
                     console.log("✅ PROCESO COMPLETADO EXITOSAMENTE");
                     console.log("   Voucher enviado a:", reserva.email);
+
+                    // 🚨 NOTIFICAR AL EQUIPO POR WHATSAPP
+                    console.log("📢 Notificando por WhatsApp al equipo de Mar Vibe...");
+                    await notificarEquipoWhatsapp(reserva, urlVoucher);
 
                     // Limpiar archivo local
                     if (fs.existsSync(voucher)) {
