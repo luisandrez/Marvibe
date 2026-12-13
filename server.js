@@ -1,7 +1,6 @@
 const express = require("express");
 const cors = require("cors");
 const axios = require("axios");
-const nodemailer = require("nodemailer");
 const path = require("path");
 const PDFDocument = require("pdfkit");
 const fs = require("fs");
@@ -11,33 +10,15 @@ require("dotenv").config();
 // ✅ CONFIGURAR SUPABASE - CAMBIO CRÍTICO
 const supabase = createClient(
     process.env.SUPABASE_URL,
-    process.env.SUPABASE_ANON_KEYS  // ✅ CORRECTO (era SERVICE_ROLE_KEY)
+    process.env.SUPABASE_SERVICE_ROLE_KEY  // ✅ CORRECTO (era SERVICE_ROLE_KEY)
 );
 
-// ✅ CONFIGURAR NODEMAILER
-const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    },
-    family: 4 // Forzar IPv4 para evitar problemas de conexión
-});
 
-// ✅ Verificar conexión de email
-transporter.verify((error, success) => {
-    if (error) {
-        console.error("❌ Error conectando Gmail:", error);
-    } else {
-        console.log("✅ Gmail conectado correctamente");
-    }
-});
 
 console.log("\n🔧 INICIANDO CONFIGURACIÓN:");
 console.log("✅ SUPABASE_URL:", process.env.SUPABASE_URL ? "CARGADA ✓" : "❌ NO CARGADA");
-console.log("✅ SUPABASE_ANON_KEYS:", process.env.SUPABASE_ANON_KEYS ? "CARGADA ✓" : "❌ NO CARGADA");
+console.log("✅ SUPABASE_SERVICE_ROLE_KEY:", process.env.SUPABASE_SERVICE_ROLE_KEY ? "CARGADA ✓" : "❌ NO CARGADA");
+console.log("✅ BREVO_API_KEY:", process.env.BREVO_API_KEY ? "CARGADA ✓" : "❌ NO CARGADA");
 console.log("✅ EMAIL_USER:", process.env.EMAIL_USER ? "CARGADO ✓" : "❌ NO CARGADO");
 console.log("✅ WOMPI_PRIVATE_KEY:", process.env.WOMPI_PRIVATE_KEY ? "CARGADA ✓" : "❌ NO CARGADA");
 
@@ -199,124 +180,146 @@ function crearVoucher(reserva) {
 }
 
 // ✅ FUNCIÓN: ENVIAR VOUCHER POR EMAIL - COMPLETA
+// ✅ FUNCIÓN: ENVIAR VOUCHER POR EMAIL USANDO API DE BREVO
 async function enviarVoucher(email, archivo, nombre) {
     try {
-        const mailOptions = {
-            from: `"Mar Vibe" <${process.env.EMAIL_USER}>`,
-            to: email,
-            subject: "✅ Tu Voucher de Reserva Confirmado - Mar Vibe",
-            html: `
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <meta charset="UTF-8">
-                    <style>
-                        * { margin: 0; padding: 0; box-sizing: border-box; }
-                        body { 
-                            font-family: 'Segoe UI', Arial, sans-serif; 
-                            background: #f5f5f5; 
-                            padding: 20px;
-                        }
-                        .container { 
-                            max-width: 600px; 
-                            margin: 0 auto; 
-                            background: white; 
-                            padding: 30px; 
-                            border-radius: 10px;
-                            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-                        }
-                        .header { 
-                            background: linear-gradient(135deg, #0B6E99 0%, #00A8D8 100%); 
-                            color: white; 
-                            padding: 25px; 
-                            text-align: center; 
-                            border-radius: 8px;
-                            margin-bottom: 20px;
-                        }
-                        .header h1 { font-size: 28px; margin: 0 0 10px 0; }
-                        .content { margin: 20px 0; line-height: 1.6; }
-                        .info-box {
-                            background: #e8f4f8; 
-                            padding: 15px; 
-                            border-radius: 8px; 
-                            border-left: 4px solid #00A8D8;
-                            margin: 20px 0;
-                        }
-                        .footer { 
-                            background: #f5f5f5; 
-                            padding: 15px; 
-                            text-align: center; 
-                            font-size: 12px; 
-                            color: #666;
-                            border-top: 1px solid #ddd;
-                            margin-top: 20px;
-                        }
-                    </style>
-                </head>
-                <body>
-                    <div class="container">
-                        <div class="header">
-                            <h1>🚤 Mar Vibe</h1>
-                            <p>¡Tu Reserva ha sido Confirmada!</p>
-                        </div>
-                        
-                        <div class="content">
-                            <p>¡Hola <strong>${nombre}</strong>!</p>
-                            <p>Tu pago ha sido procesado exitosamente. Adjunto encontrarás tu <strong>Voucher de Reserva</strong> con todos los detalles de tu experiencia en Mar Vibe.</p>
+        const pdfBase64 = fs.readFileSync(archivo).toString("base64");
+
+        const respuesta = await axios.post(
+            "https://api.brevo.com/v3/smtp/email",
+            {
+                sender: {
+                    name: "Mar Vibe",
+                    email: process.env.EMAIL_USER || "1vibemar0@gmail.com"
+                },
+                to: [
+                    {
+                        email: email,
+                        name: nombre
+                    }
+                ],
+                subject: "✅ Tu Voucher de Reserva Confirmado - Mar Vibe",
+                htmlContent: `
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <style>
+                            * { margin: 0; padding: 0; box-sizing: border-box; }
+                            body { 
+                                font-family: 'Segoe UI', Arial, sans-serif; 
+                                background: #f5f5f5; 
+                                padding: 20px;
+                            }
+                            .container { 
+                                max-width: 600px; 
+                                margin: 0 auto; 
+                                background: white; 
+                                padding: 30px; 
+                                border-radius: 10px;
+                                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+                            }
+                            .header { 
+                                background: linear-gradient(135deg, #0B6E99 0%, #00A8D8 100%); 
+                                color: white; 
+                                padding: 25px; 
+                                text-align: center; 
+                                border-radius: 8px;
+                                margin-bottom: 20px;
+                            }
+                            .header h1 { font-size: 28px; margin: 0 0 10px 0; }
+                            .content { margin: 20px 0; line-height: 1.6; }
+                            .info-box {
+                                background: #e8f4f8; 
+                                padding: 15px; 
+                                border-radius: 8px; 
+                                border-left: 4px solid #00A8D8;
+                                margin: 20px 0;
+                            }
+                            .footer { 
+                                background: #f5f5f5; 
+                                padding: 15px; 
+                                text-align: center; 
+                                font-size: 12px; 
+                                color: #666;
+                                border-top: 1px solid #ddd;
+                                margin-top: 20px;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <div class="header">
+                                <h1>🚤 Mar Vibe</h1>
+                                <p>¡Tu Reserva ha sido Confirmada!</p>
+                            </div>
                             
-                            <div class="info-box">
-                                <p><strong>📋 ¿Qué incluye tu voucher?</strong></p>
-                                <ul style="margin: 10px 0; padding-left: 20px;">
-                                    <li>Datos de tu reserva confirmada</li>
-                                    <li>Detalles del servicio contratado</li>
-                                    <li>Información de ubicación</li>
-                                    <li>Instrucciones de seguridad</li>
-                                    <li>Contacto directo</li>
-                                </ul>
+                            <div class="content">
+                                <p>¡Hola <strong>${nombre}</strong>!</p>
+                                <p>Tu pago ha sido procesado exitosamente. Adjunto encontrarás tu <strong>Voucher de Reserva</strong> con todos los detalles de tu experiencia en Mar Vibe.</p>
+                                
+                                <div class="info-box">
+                                    <p><strong>📋 ¿Qué incluye tu voucher?</strong></p>
+                                    <ul style="margin: 10px 0; padding-left: 20px;">
+                                        <li>Datos de tu reserva confirmada</li>
+                                        <li>Detalles del servicio contratado</li>
+                                        <li>Información de ubicación</li>
+                                        <li>Instrucciones de seguridad</li>
+                                        <li>Contacto directo</li>
+                                    </ul>
+                                </div>
+
+                                <div class="info-box">
+                                    <p><strong>⚠️ Información Importante:</strong></p>
+                                    <ul style="margin: 10px 0; padding-left: 20px;">
+                                        <li>Presenta el voucher el día de tu reserva</li>
+                                        <li>Llega 15 minutos antes de la hora programada</li>
+                                        <li>Lleva documento de identidad</li>
+                                        <li>Usa chaleco salvavidas en todo momento</li>
+                                    </ul>
+                                </div>
+
+                                <p>Si tienes preguntas, no dudes en contactarnos.</p>
                             </div>
 
-                            <div class="info-box">
-                                <p><strong>⚠️ Información Importante:</strong></p>
-                                <ul style="margin: 10px 0; padding-left: 20px;">
-                                    <li>Presenta el voucher el día de tu reserva</li>
-                                    <li>Llega 15 minutos antes de la hora programada</li>
-                                    <li>Lleva documento de identidad</li>
-                                    <li>Usa chaleco salvavidas en todo momento</li>
-                                </ul>
+                            <div class="footer">
+                                <p><strong>🏢 Mar Vibe - Rentals Jetski en Cartagena</strong></p>
+                                <p>📞 +57 302 3434 203</p>
+                                <p>📧 1vibemar0@gmail.com</p>
+                                <p>🌐 https://marvibe.onrender.com</p>
+                                <p style="margin-top: 15px; border-top: 1px solid #ddd; padding-top: 10px;">
+                                    ¡Vive el mar. Vive la Velocidad. Vive Mar Vibe!
+                                </p>
                             </div>
-
-                            <p>Si tienes preguntas, no dudes en contactarnos.</p>
                         </div>
-
-                        <div class="footer">
-                            <p><strong>🏢 Mar Vibe - Rentals Jetski en Cartagena</strong></p>
-                            <p>📞 +57 302 3434 203</p>
-                            <p>📧 1vibemar0@gmail.com</p>
-                            <p>🌐 https://marvibe.onrender.com</p>
-                            <p style="margin-top: 15px; border-top: 1px solid #ddd; padding-top: 10px;">
-                                ¡Vive el mar. Vive la Velocidad. Vive Mar Vibe!
-                            </p>
-                        </div>
-                    </div>
-                </body>
-                </html>
-            `,
-            attachments: [
-                {
-                    filename: "Voucher-MarVibe.pdf",
-                    path: archivo
+                    </body>
+                    </html>
+                `,
+                attachment: [
+                    {
+                        content: pdfBase64,
+                        name: "Voucher-MarVibe.pdf"
+                    }
+                ]
+            },
+            {
+                headers: {
+                    "accept": "application/json",
+                    "api-key": process.env.BREVO_API_KEY,
+                    "content-type": "application/json"
                 }
-            ]
-        };
+            }
+        );
 
-        await transporter.sendMail(mailOptions);
-        console.log("✅ Voucher enviado correctamente a:", email);
+        console.log("✅ Voucher enviado correctamente con Brevo a:", email, "| ID:", respuesta.data.messageId);
         return true;
     } catch (error) {
-        console.error("❌ Error enviando voucher:", error);
+        console.error("❌ Error enviando voucher con Brevo:", error.response?.data || error.message);
         throw error;
     }
 }
+
+
 
 // ✅ FUNCIÓN: SUBIR VOUCHER A SUPABASE STORAGE - COMPLETA
 async function subirVoucher(archivo) {
