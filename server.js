@@ -341,21 +341,8 @@ async function notificarEquipoWhatsapp(reserva, urlVoucher) {
                     to: telefonoLimpio,
                     type: "template",
                     template: {
-                        name: "nueva_reserva_marvibe",
-                        language: { code: "es" },
-                        components: [
-                            {
-                                type: "body",
-                                parameters: [
-                                    { type: "text", text: String(reserva.nombre) },
-                                    { type: "text", text: String(reserva.telefono) },
-                                    { type: "text", text: String(reserva.servicio) },
-                                    { type: "text", text: String(reserva.fecha) },
-                                    { type: "text", text: String(reserva.hora) },
-                                    { type: "text", text: String(urlVoucher) }
-                                ]
-                            }
-                        ]
+                        name: "hello_world",
+                        language: { code: "en_US" }
                     }
                 },
                 {
