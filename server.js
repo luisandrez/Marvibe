@@ -319,6 +319,88 @@ async function enviarVoucher(email, archivo, nombre) {
     }
 }
 
+
+async function notificarEquipoEmail(reserva, urlVoucher, voucherPath) {
+    const apiKey = process.env.BREVO_API_KEY;
+    const correosEnv = process.env.CORREOS_EQUIPO; // Ej: "correo1@gmail.com,correo2@gmail.com"
+
+    if (!apiKey || !correosEnv) {
+        console.log("⚠️ Faltan BREVO_API_KEY o CORREOS_EQUIPO para notificar al equipo");
+        return;
+    }
+
+    // Convierte la lista separada por comas al formato que exige Brevo: [{ email: "..." }, ...]
+    const destinatarios = correosEnv
+        .split(",")
+        .map(email => email.trim())
+        .filter(Boolean)
+        .map(email => ({ email }));
+
+    try {
+        const fs = require("fs");
+        const pdfBase64 = voucherPath && fs.existsSync(voucherPath)
+            ? fs.readFileSync(voucherPath).toString("base64")
+            : null;
+
+        const payload = {
+            sender: {
+                name: "Mar Vibe Reservas",
+                email: process.env.EMAIL_USER || "1vibemar0@gmail.com"
+            },
+            to: destinatarios,
+            subject: `🚤 Nueva Reserva Pagada: ${reserva.nombre} (${reserva.fecha})`,
+            htmlContent: `
+                <div style="font-family: Arial, sans-serif; color: #1f2937; max-width: 600px;">
+                    <h2 style="color: #0284c7;">🚤 Nueva Reserva Confirmada en Mar Vibe</h2>
+                    <p>Se ha aprobado un nuevo pago en la plataforma. Aquí tienes los detalles operativos:</p>
+                    <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+                        <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>Cliente:</strong></td><td style="padding: 8px; border: 1px solid #e5e7eb;">${reserva.nombre}</td></tr>
+                        <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>Teléfono / WhatsApp:</strong></td><td style="padding: 8px; border: 1px solid #e5e7eb;">${reserva.telefono}</td></tr>
+                        <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>Correo del cliente:</strong></td><td style="padding: 8px; border: 1px solid #e5e7eb;">${reserva.email}</td></tr>
+                        <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>Servicio:</strong></td><td style="padding: 8px; border: 1px solid #e5e7eb;">${reserva.servicio}</td></tr>
+                        <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>Fecha y Hora:</strong></td><td style="padding: 8px; border: 1px solid #e5e7eb;">${reserva.fecha} a las ${reserva.hora}</td></tr>
+                        <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>Notas:</strong></td><td style="padding: 8px; border: 1px solid #e5e7eb;">${reserva.notas || "Ninguna"}</td></tr>
+                        <tr><td style="padding: 8px; border: 1px solid #e5e7eb;"><strong>Referencia Wompi:</strong></td><td style="padding: 8px; border: 1px solid #e5e7eb;">${reserva.referencia_pago || reserva.id}</td></tr>
+                    </table>
+                    ${urlVoucher ? `<p><a href="${urlVoucher}" style="background: #0284c7; color: #fff; padding: 10px 16px; text-decoration: none; border-radius: 6px; display: inline-block;">📄 Ver Voucher PDF en línea</a></p>` : ""}
+                </div>
+            `
+        };
+
+        // Adjunta también el PDF directamente al correo del equipo
+        if (pdfBase64) {
+            payload.attachment = [
+                {
+                    content: pdfBase64,
+                    name: `voucher_${reserva.id}.pdf`
+                }
+            ];
+        }
+
+        const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+            method: "POST",
+            headers: {
+                "accept": "application/json",
+                "api-key": apiKey,
+                "content-type": "application/json"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+            console.log(`✅ Notificación enviada por Brevo al equipo (${destinatarios.length} correos) | ID: ${data.messageId}`);
+        } else {
+            console.error("❌ Error enviando correo al equipo con Brevo:", data);
+        }
+    } catch (error) {
+        console.error("❌ Error de red notificando al equipo por Brevo:", error.message);
+    }
+}
+
+
+
+
 // ✅ FUNCIÓN: NOTIFICAR AL EQUIPO POR WHATSAPP CLOUD API (META)
 async function notificarEquipoWhatsapp(reserva, urlVoucher) {
     try {
@@ -619,6 +701,8 @@ app.post("/webhook/wompi", async (req, res) => {
 
                     console.log("✅ PROCESO COMPLETADO EXITOSAMENTE");
                     console.log("   Voucher enviado a:", reserva.email);
+                    // enviar voucher colaboradores :D marikitas :P
+                    await notificarEquipoEmail(reserva, urlVoucher, voucher);
 
                     // 🚨 NOTIFICAR AL EQUIPO POR WHATSAPP
                     console.log("📢 Notificando por WhatsApp al equipo de Mar Vibe...");
