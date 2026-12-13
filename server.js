@@ -137,23 +137,23 @@ function crearVoucher(reserva) {
         doc.fillColor("#0B6E99")
             .fontSize(14)
             .font("Helvetica-Bold")
-            .text("⚠️ INFORMACIÓN IMPORTANTE", 55, 590);
+            .text("¡ INFORMACIÓN IMPORTANTE !", 55, 590);
 
         doc.fillColor("black")
             .fontSize(10)
             .font("Helvetica");
-        doc.text("✓ Presenta este voucher al llegar", 60, 615);
-        doc.text("✓ Llega 15 minutos antes de la hora programada", 60, 635);
-        doc.text("✓ Lleva un documento de identidad", 60, 655);
-        doc.text("✓ Usa el chaleco salvavidas durante toda la actividad", 60, 675);
+        doc.text(" -Presenta este voucher al llegar", 60, 615);
+        doc.text(" -Llega 15 minutos antes de la hora programada", 60, 635);
+        doc.text(" -Lleva un documento de identidad", 60, 655);
+        doc.text(" -Usa el chaleco salvavidas durante toda la actividad", 60, 675);
 
         // CONTACTO
         doc.fillColor("black")
             .fontSize(10)
             .font("Helvetica");
-        doc.text("📞 +57 302 3434 203", 50, 720);
-        doc.text("📧 info@marvibe.com", 200, 720);
-        doc.text("🌐 https://marvibe.com", 350, 720);
+        doc.text(" +57 302 3434 203", 50, 720);
+        doc.text(" info@marvibe.com", 200, 720);
+        doc.text(" https://marvibe.com", 350, 720);
 
         // Pie de página
         doc.moveTo(30, 760).lineTo(565, 760).stroke("#cccccc");
@@ -758,6 +758,9 @@ app.get("/pago-exitoso.html", (req, res) => {
 
 // ✅ INICIAR SERVIDOR - COMPLETO
 const PORT = process.env.PORT || 3000;
+
+
+
 
 app.listen(PORT, () => {
     console.log(`
