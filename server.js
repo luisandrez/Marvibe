@@ -429,11 +429,11 @@ async function notificarEquipoWhatsapp(reserva, urlVoucher) {
                             {
                                 type: "body",
                                 parameters: [
-                                    { type: "text", text: String(reserva.cliente || "Sin nombre") },
+                                    { type: "text", text: String(reserva.nombre || "Sin nombre") },
                                     { type: "text", text: String(reserva.telefono || "Sin teléfono") },
                                     { type: "text", text: String(reserva.servicio || "Servicio") },
-                                    { type: "text", text: String(reserva.fecha || "Sin fecha") },
-                                    { type: "text", text: String(reserva.voucher || urlVoucher || "N/A") }
+                                    { type: "text", text: String(`${reserva.fecha} a las ${reserva.hora}` || "Sin fecha") },
+                                    { type: "text", text: String(urlVoucher || reserva.voucher_url || `MV-${reserva.id.substring(0, 8).toUpperCase()}`) }
                                 ]
                             }
                         ]
