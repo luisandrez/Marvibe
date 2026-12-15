@@ -424,16 +424,17 @@ async function notificarEquipoWhatsapp(reserva, urlVoucher) {
                     type: "template",
                     template: {
                         name: "nueva_reserva_marvibe",
-                        language: { code: "es_CO" },
+                        language: { code: "es" },
                         components: [
                             {
                                 type: "body",
                                 parameters: [
-                                    { type: "text", text: String(reserva.nombre || "Sin nombre") },
+                                    { type: "text", text: String(reserva.cliente || "Sin nombre") },
                                     { type: "text", text: String(reserva.telefono || "Sin teléfono") },
                                     { type: "text", text: String(reserva.servicio || "Servicio") },
-                                    { type: "text", text: String(`${reserva.fecha} a las ${reserva.hora}` || "Sin fecha") },
-                                    { type: "text", text: String(urlVoucher || reserva.voucher_url || `MV-${reserva.id.substring(0, 8).toUpperCase()}`) }
+                                    { type: "text", text: String(reserva.fecha || "Sin fecha") },
+                                    { type: "text", text: String(reserva.hora || "Sin hora") },
+                                    { type: "text", text: String(reserva.voucher || urlVoucher || "N/A") }
                                 ]
                             }
                         ]
