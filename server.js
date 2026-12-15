@@ -429,7 +429,7 @@ async function notificarEquipoWhatsapp(reserva, urlVoucher) {
                             {
                                 type: "body",
                                 parameters: [
-                                    { type: "text", text: String(reserva.cliente || "Sin nombre") },
+                                    { type: "text", text: String(reserva.nombre || "Sin nombre") },
                                     { type: "text", text: String(reserva.telefono || "Sin teléfono") },
                                     { type: "text", text: String(reserva.servicio || "Servicio") },
                                     { type: "text", text: String(reserva.fecha || "Sin fecha") },
