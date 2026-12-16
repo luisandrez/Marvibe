@@ -151,7 +151,7 @@ function crearVoucher(reserva) {
         doc.fillColor("black")
             .fontSize(10)
             .font("Helvetica");
-        doc.text(" +57 302 3434 203", 50, 720);
+        doc.text(" +57 304 451 2086", 50, 720);
         doc.text(" info@marvibe.com", 200, 720);
         doc.text(" https://marvibe.com", 350, 720);
 
@@ -284,7 +284,7 @@ async function enviarVoucher(email, archivo, nombre) {
 
                             <div class="footer">
                                 <p><strong>🏢 Mar Vibe - Rentals Jetski en Cartagena</strong></p>
-                                <p>📞 +57 302 3434 203</p>
+                                <p>📞 +57 304 451 2086</p>
                                 <p>📧 1vibemar0@gmail.com</p>
                                 <p>🌐 https://marvibe.onrender.com</p>
                                 <p style="margin-top: 15px; border-top: 1px solid #ddd; padding-top: 10px;">
