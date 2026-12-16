@@ -564,7 +564,7 @@ app.post("/crear-link-pago", async (req, res) => {
         console.log("🔗 Enviando solicitud a Wompi...");
 
         const respuesta = await axios.post(
-            "https://sandbox.wompi.co/v1/payment_links",
+            "https://production.wompi.co/v1/payment_links",
             {
                 name: `Reserva Mar Vibe - ${nombre}`,
                 description: servicio,
